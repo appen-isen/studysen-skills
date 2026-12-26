@@ -1,0 +1,83 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    uses: ./.github/workflows/ci.yml
+
+  npm:
+    needs: validate
+    if: needs.validate.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    environment: npm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.12.1'
+          package-manager-cache: false
+      - name: Publier sur npm via OIDC
+        run: node .github/npm.mjs
+
+  publish:
+    needs: npm
+    if: needs.npm.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.12.1'
+          package-manager-cache: false
+      - name: Créer la release ou retrouver la publication existante
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node .github/release.mjs
+
+  verify:
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.12.1'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Installer la version npm publiée dans un projet vide
+        working-directory: ${{ runner.temp }}
+        env:
+          TAG: ${{ github.ref_name }}
+          DISABLE_TELEMETRY: '1'
+        run: |
+          mkdir npm-check
+          cd npm-check
+          npx --yes --ignore-scripts "studysen-skills@${TAG#v}" --skill '*' -a codex -y
+          diff -r "$GITHUB_WORKSPACE/skills" .agents/skills
+      - name: Vérifier les fichiers publiés
+        env:
+          SKILLS_SOURCE: ${{ github.repository }}@${{ github.ref_name }}
+        run: node --test tests/install.test.mjs
