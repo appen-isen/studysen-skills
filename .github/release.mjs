@@ -19,9 +19,9 @@ export async function publish(tag, sha, request) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const { GITHUB_API_URL, GITHUB_REPOSITORY, GITHUB_REF_NAME, GITHUB_TOKEN } = process.env
+  const { GITHUB_API_URL, GITHUB_REPOSITORY, RELEASE_TAG, GITHUB_TOKEN } = process.env
   const sha = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
-  const release = await publish(GITHUB_REF_NAME, sha, async (path, body, allowMissing) => {
+  const release = await publish(RELEASE_TAG, sha, async (path, body, allowMissing) => {
     const response = await fetch(GITHUB_API_URL + '/repos/' + GITHUB_REPOSITORY + path, {
       method: body ? 'POST' : 'GET',
       headers: { Authorization: 'Bearer ' + GITHUB_TOKEN, 'Content-Type': 'application/json' },
