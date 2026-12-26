@@ -1,15 +1,18 @@
 name: CI
 on:
   pull_request:
-  push:
-    branches: [main]
   workflow_call:
+    outputs:
+      tag:
+        value: ${{ jobs.check.outputs.tag }}
 
 permissions:
   contents: read
 
 jobs:
   check:
+    outputs:
+      tag: ${{ steps.plan.outputs.tag }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -34,9 +37,12 @@ jobs:
           "$RUNNER_TEMP/actionlint" -shellcheck="" .github/workflows/*.yml
           "$RUNNER_TEMP/gitleaks" dir --redact .
       - run: npm ci --ignore-scripts --no-audit --no-fund
-      - run: node --test tests/*.test.mjs
-      - name: Installer depuis le tag distant avant publication
-        if: github.ref_type == 'tag'
+      - id: plan
+        name: Déterminer les contrôles et la version
         env:
-          SKILLS_SOURCE: ${{ github.repository }}@${{ github.ref_name }}
-        run: node --test tests/install.test.mjs
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: node .github/plan.mjs
+      - if: steps.plan.outputs.full == 'true'
+        run: npm test
+      - if: steps.plan.outputs.full == 'false'
+        run: node --test tests/catalog.test.mjs
