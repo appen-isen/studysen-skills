@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import semver from 'semver'
 import { parse } from 'yaml'
-import { plan } from '../.github/plan.mjs'
+import { nextVersion, plan } from '../.github/plan.mjs'
 import { publish } from '../.github/release.mjs'
 
 function checkTag(tag, commit, main) {
@@ -29,6 +29,19 @@ test('SemVer strict et ascendance Git', () => {
   const orphan = execFileSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.org',
     'commit-tree', 'HEAD^{tree}', '-m', 'hors main'], { encoding: 'utf8' }).trim()
   assert.throws(() => checkTag('v0.1.0', orphan, 'HEAD'), { status: 1 })
+})
+
+test('Incrément SemVer cumulatif depuis le dernier tag', () => {
+  const skill = 'skills/demo/SKILL.md'
+  const next = (changes, commits = '') => nextVersion('0.1.0', changes, commits)
+  assert.equal(next('', 'feat: changement annulé'), '')
+  assert.equal(next('M\tbin/cli.mjs', 'fix: copie'), '0.1.1')
+  assert.equal(next('M\t' + skill), '0.1.1')
+  assert.equal(next('A\t' + skill), '0.2.0')
+  assert.equal(next('D\t' + skill), '1.0.0')
+  assert.equal(next('M\tpackage.json', 'feat(cli): option\nfix: exemple'), '0.2.0')
+  assert.equal(next('M\tbin/cli.mjs', 'feat(cli)!: rupture'), '1.0.0')
+  assert.equal(next('A\t' + skill, 'fix: correction\n\nBREAKING CHANGE: format'), '1.0.0')
 })
 
 test('Filtrage des modifications et création automatique du tag', () => {
@@ -61,6 +74,9 @@ test('Publication conditionnée à la CI et au contrôle du tag', () => {
   assert.deepEqual(workflow.on.push.branches, ['main'])
   const jobs = workflow.jobs
   assert.equal(jobs.validate.uses, './.github/workflows/ci.yml')
+  assert.equal(jobs.version.needs, 'validate')
+  assert.match(jobs.version.if, /needs.validate.outputs.next != ''/)
+  assert.equal(jobs.version.permissions['pull-requests'], 'write')
   assert.equal(jobs.tag.needs, 'validate')
   assert.match(jobs.tag.if, /refs\/heads\/main/)
   assert.deepEqual(jobs['check-tag'].needs, ['validate', 'tag'])
