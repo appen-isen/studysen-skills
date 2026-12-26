@@ -3,6 +3,8 @@ on:
   pull_request:
   workflow_call:
     outputs:
+      next:
+        value: ${{ jobs.check.outputs.next }}
       tag:
         value: ${{ jobs.check.outputs.tag }}
 
@@ -13,6 +15,7 @@ jobs:
   check:
     outputs:
       tag: ${{ steps.plan.outputs.tag }}
+      next: ${{ steps.plan.outputs.next }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:

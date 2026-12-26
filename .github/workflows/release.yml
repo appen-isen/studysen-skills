@@ -13,6 +13,40 @@ jobs:
   validate:
     uses: ./.github/workflows/ci.yml
 
+  version:
+    needs: validate
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.validate.outputs.next != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    concurrency: studysen-version-pr
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.12.1'
+          package-manager-cache: false
+      - name: Mettre à jour le manifeste et le verrou
+        env:
+          NEXT: ${{ needs.validate.outputs.next }}
+        run: npm version "$NEXT" --no-git-tag-version --ignore-scripts
+      - uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
+        with:
+          branch: automation/studysen-version
+          base: main
+          add-paths: |
+            package.json
+            package-lock.json
+          commit-message: "chore(release): v${{ needs.validate.outputs.next }}"
+          title: "chore(release): v${{ needs.validate.outputs.next }}"
+          body: |
+            Vérifier le niveau SemVer et le journal des modifications avant fusion.
+            La fusion sur main déclenchera le tag puis les publications npm et GitHub.
+
   tag:
     needs: validate
     if: needs.validate.outputs.tag != '' && github.ref == 'refs/heads/main'
