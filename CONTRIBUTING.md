@@ -172,8 +172,7 @@ leur suppression. Ces protections se configurent sur GitHub.
 
 Avant la première version stable, suivre la [configuration npm](#configuration-npm).
 Le tag doit correspondre exactement à la version de `package.json` précédée
-de `v`, sans métadonnées `+build`. Pour les versions suivantes, préparer
-par exemple `npm version patch --no-git-tag-version` dans la PR et inclure
+de `v`, sans métadonnées `+build`. Une hausse manuelle de version reste prioritaire si la PR contient déjà
 les modifications de `package.json` et `package-lock.json`.
 
 ### Publication automatique
@@ -184,10 +183,28 @@ le contrôle du catalogue, des liens, des workflows et des secrets. Ils évitent
 les tests d’installation. Sur `main`, ces seuls changements ne lancent rien.
 Tout autre fichier déclenche la CI complète, y compris les fichiers inconnus.
 
-Pour publier, augmenter la version de `package.json` dans la PR. Après fusion,
-la CI compare cette version avec celle de `main` avant le push. Si elle a
-augmenté et que le tag est libre, GitHub Actions crée le tag annoté et poursuit
-dans la même exécution. Le jeton GitHub doit pouvoir créer ce tag selon les
+Après validation sur `main`, une modification de `skills/`, `bin/` ou
+`package.json` prépare une PR sur `automation/studysen-version` si la version
+courante possède déjà son tag. Réserver cette branche à l’automatisation.
+Le calcul couvre les changements depuis ce tag et retient le niveau le plus
+élevé. Les tests, workflows, fichiers de documentation et le verrou seuls
+ne proposent pas de nouvelle version.
+
+| Changement | Niveau | Exemple depuis 0.1.0 |
+| --- | --- | --- |
+| Suppression ou renommage d’un skill, `feat!:`, `fix(cli)!:` ou `BREAKING CHANGE:` | MAJOR | 1.0.0 |
+| Ajout d’un skill ou commit `feat:` ou `feat(cli):` | MINOR | 0.2.0 |
+| Autre modification du paquet | PATCH | 0.1.1 |
+
+Lors d’une fusion squash, conserver le préfixe dans le message du commit.
+Dans **Settings → Actions → General**, autoriser GitHub Actions à créer des PR.
+Si GitHub demande une approbation pour exécuter la CI du robot, autoriser
+l’exécution après vérification. Vérifier la version proposée et le journal
+avant de fusionner la PR. Le workflow met à jour les deux fichiers npm sans
+écrire directement sur `main`. Après fusion et validation, il crée le tag
+annoté et poursuit la publication dans la même exécution.
+
+Le jeton GitHub doit pouvoir créer ce tag selon les
 règles du dépôt. Si celles-ci réservent cette opération aux mainteneurs,
 utiliser la procédure manuelle sans désactiver les protections.
 
