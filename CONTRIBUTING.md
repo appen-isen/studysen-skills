@@ -51,7 +51,7 @@ Ne pas ajouter :
 ## Processus de contribution
 
 1. Créer une branche dédiée.
-2. Lire les skill voisins et identifier les fichiers réellement concernés.
+2. Lire les skills voisins et identifier les fichiers réellement concernés.
 3. Faire le plus petit changement utile.
 4. Vérifier le rendu Markdown et les liens relatifs.
 5. Examiner `git diff` et les fichiers temporairement créés.
@@ -69,18 +69,26 @@ fix: corriger une commande obsolète
 
 ## Validation
 
-Ce dépôt ne contient pas actuellement de suite automatisée dédiée.
-Pour une modification de documentation ou de skill :
+Depuis la racine, avec Git et Node.js 26.12.1, installer les dépendances
+du projet et lancer la suite.
 
-- vérifier la présence et la structure de l'en-tête YAML ;
-- vérifier que les chemins référencés existent ;
-- vérifier les liens internes ;
-- vérifier les exemples de commandes ;
-- examiner le diff complet ;
-- effectuer une lecture indépendante des règles potentiellement bloquantes.
+```bash
+npm ci --ignore-scripts --no-audit --no-fund
+npm test
+git diff --check
+```
 
-Pour les contributions qui ajoutent des scripts ou des fichiers exécutables,
-définir et exécuter les validations adaptées avant de demander une revue.
+La suite vérifie le frontmatter YAML, le catalogue, les liens Markdown vers
+des fichiers locaux et les installations dans des dossiers temporaires. Elle
+teste aussi les règles de publication et le contrat API sans créer de release.
+La CI ajoute actionlint et Gitleaks. Les tests distants de publication exigent
+un dépôt accessible publiquement.
+
+Le catalogue accepte actuellement un fichier SKILL.md par skill. Pour ajouter
+une ressource ou un script, étendre l'inventaire dans
+[le test du catalogue](tests/catalog.test.mjs), expliquer son usage et couvrir
+son comportement. Vérifier manuellement les ancres, les chemins en texte libre,
+les exemples et les liens externes. Examiner le diff et les fichiers non suivis.
 
 ## Revues
 
@@ -91,3 +99,115 @@ structurer l'examen, mais ne remplace pas l'approbation humaine.
 
 Ne pas auto-approuver un changement. Signaler séparément les constats bloquants,
 les améliorations non bloquantes et les préférences de style.
+
+## Configuration npm
+
+Le paquet public s'appelle `studysen-skills`. Utiliser un compte npm avec
+authentification à deux facteurs, GitHub Actions et un dépôt GitHub public.
+Dans **Settings → Environments** du dépôt, créer l'environnement `npm`.
+Sous **Deployment branches and tags**, choisir **Selected branches and tags**,
+puis autoriser uniquement les **tags** correspondant à `v*`. Un approbateur
+obligatoire entraînera une attente manuelle à chaque publication.
+
+### Première publication uniquement
+
+Si le paquet n'existe pas, créer une préversion publique sur le canal `next`
+pour accéder aux paramètres du paquet sur npm. Après fusion et CI réussie,
+utiliser un clone temporaire du commit approuvé. Vérifier le SHA avant de
+continuer et ne pas pousser les changements de ce clone. Si le nom appartient
+à un tiers, arrêter et choisir un autre nom dans le dépôt.
+
+```bash
+git clone --branch main https://github.com/appen-isen/studysen-skills.git studysen-npm-init
+cd studysen-npm-init
+git rev-parse HEAD
+npm login
+npm whoami
+npm version 0.1.0-rc.0 --no-git-tag-version
+npm ci --ignore-scripts
+npm test
+npm publish --dry-run --ignore-scripts --access public --tag next
+```
+
+Après vérification des fichiers et du compte, cette commande publie réellement
+la préversion. Elle réserve définitivement ce numéro de version.
+
+```bash
+npm publish --ignore-scripts --access public --tag next
+```
+
+### Autoriser GitHub Actions
+
+Dans npmjs.com, ouvrir **Packages → studysen-skills → Settings → Trusted
+Publisher → GitHub Actions**. Renseigner les valeurs suivantes.
+
+| Champ | Valeur |
+| --- | --- |
+| Organization or user | `appen-isen` |
+| Repository | `studysen-skills` |
+| Workflow filename | `release.yml` |
+| Environment name | `npm` |
+| Allowed actions | Autoriser la publication directe `npm publish` |
+
+Laisser la gestion des dist-tags désactivée. Aucun secret `NPM_TOKEN` à
+ajouter. Le job npm utilise un runner GitHub, Node.js 26.12.1 et le CLI npm
+fourni avec Node (11.5.1 minimum pour OIDC). Le job de release GitHub utilise
+le jeton automatique du dépôt.
+
+Revenir dans la copie principale, restée en version 0.1.0, et suivre la
+[procédure de publication](#publier-une-version) dans les 48 heures
+suivant la configuration du premier éditeur de confiance. Si la configuration
+expire avant sa validation, la recréer. Après le premier succès, restreindre
+les publications par jeton dans les paramètres npm et vérifier la provenance
+du paquet. Consulter le [guide npm](https://docs.npmjs.com/trusted-publishers/).
+
+## Publier une version
+
+Suivre [SemVer](https://semver.org/lang/fr/). Incrémenter MAJOR en cas de
+rupture, MINOR pour une fonctionnalité ou un skill supplémentaire et PATCH
+pour une correction compatible. Mettre à jour le [journal](CHANGELOG.md)
+dans la PR. Protéger `main` avec revue obligatoire et CI, et réserver la
+création des tags `v*` aux mainteneurs en interdisant leur déplacement et
+leur suppression. Ces protections se configurent sur GitHub.
+
+Avant la première version stable, suivre la [configuration npm](#configuration-npm).
+Le tag doit correspondre exactement à la version de `package.json` précédée
+de `v`, sans métadonnées `+build`. Pour les versions suivantes, préparer
+par exemple `npm version patch --no-git-tag-version` dans la PR et inclure
+les modifications de `package.json` et `package-lock.json`.
+
+### Créer le tag
+
+Après fusion de la PR et réussite de la CI, le mainteneur vérifie que
+`HEAD` correspond au commit approuvé de `origin/main` et que le tag est libre.
+Pour la première publication, exécuter les deux premières commandes, vérifier
+le commit, puis créer et pousser le tag annoté.
+
+```bash
+git switch main
+git pull --ff-only origin main
+
+git tag -a v0.1.0 -m "Initial Studysen Skills release"
+
+git push origin v0.1.0
+```
+
+Le [workflow de release](.github/workflows/release.yml) exécute la
+[CI](.github/workflows/ci.yml) sur le commit tagué et vérifie son appartenance
+à `main`. Il teste l'installation depuis le tag public avant de publier sur npm
+avec OIDC. Une version stable utilise `latest`, une préversion comme `-rc.1`
+utilise `next`. GitHub génère les notes de version à partir des changements.
+Le dernier job réinstalle depuis npm et GitHub et compare les fichiers au commit.
+
+### Reprendre après un échec
+
+- **Erreur temporaire** — Relancer le workflow sur le même tag. Si npm a
+  déjà publié cette version, la relance compare les empreintes SHA-512.
+  Une archive différente bloque la publication. Le workflow conserve toute
+  GitHub Release existante.
+- **Échec de la vérification finale** — Vérifier les deux publications avant
+  de relancer le job. Les utilisateurs peuvent déjà installer la version.
+- **Contenu défectueux** — Prévenir les utilisateurs, déprécier la version
+  npm concernée et revenir au dernier tag sain ou au verrou précédent.
+  Corriger le problème par PR et publier un nouveau numéro, par exemple
+  `v0.1.1` pour une correction compatible. Ne jamais déplacer un tag publié.

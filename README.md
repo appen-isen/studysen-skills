@@ -1,128 +1,149 @@
 # Studysen Skills
 
-Skills officiels pour les agents IA qui accompagnent les contributeurs Studysen.
-Chaque skill fournit des instructions spécialisées pour une étape précise du
-développement : contribution, tests et revue de code.
+[![Node.js 22.20.0 ou supérieur](https://img.shields.io/badge/Node.js-%E2%89%A522.20.0-286643?logo=nodedotjs&logoColor=white)](https://nodejs.org/fr/download)
+[![npm et npx](https://img.shields.io/badge/npm-npx-CB3837?logo=npm&logoColor=white)](https://docs.npmjs.com/cli/commands/npx/)
 
-## Contenu
+[![CI](https://github.com/appen-isen/studysen-skills/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/appen-isen/studysen-skills/actions/workflows/ci.yml)
+[![Release](https://github.com/appen-isen/studysen-skills/actions/workflows/release.yml/badge.svg)](https://github.com/appen-isen/studysen-skills/actions/workflows/release.yml)
 
-| Skill | Fichier | Usage |
+Trois skills en français pour préparer une contribution, tester un changement
+et relire une pull request dans les projets Studysen. Chaque skill suit le
+[format Agent Skills](https://agentskills.io/specification) et s'adapte aux
+conventions du dépôt cible.
+
+## Démarrage rapide
+
+Avec Git et Node.js 22.20.0 ou supérieur, ouvrir un terminal à la racine du
+projet sous Linux, macOS ou Windows. Afficher le catalogue, puis choisir les
+skills et les agents à installer.
+
+```bash
+npx skills add appen-isen/studysen-skills --list
+npx skills add appen-isen/studysen-skills
+```
+
+Lire les instructions du skill avant de l'utiliser. Si nécessaire, recharger
+l'agent, puis essayer une des demandes ci-dessous.
+
+## Quel skill utiliser ?
+
+| Skill | Responsabilité | Exemple de demande |
 | --- | --- | --- |
-| Contribuer | [`skills/studysen-contribution/SKILL.md`](skills/studysen-contribution/SKILL.md) | Cadrer, implémenter et préparer une contribution ou une pull request. |
-| Tester | [`skills/studysen-testing/SKILL.md`](skills/studysen-testing/SKILL.md) | Concevoir, écrire et exécuter les tests adaptés au dépôt concerné. |
-| Relire | [`skills/studysen-code-review/SKILL.md`](skills/studysen-code-review/SKILL.md) | Examiner un diff ou une pull request sans modifier ni fusionner le code. |
+| [studysen-contribution](skills/studysen-contribution/SKILL.md) | Cadrer une modification et préparer la pull request. | « Utilise studysen-contribution pour corriger cette issue et expliquer le diff. » |
+| [studysen-testing](skills/studysen-testing/SKILL.md) | Choisir, écrire et exécuter des tests adaptés au dépôt. | « Avec studysen-testing, reproduis ce bug avant de tester le correctif. » |
+| [studysen-code-review](skills/studysen-code-review/SKILL.md) | Relire un diff et signaler les risques sans modifier le code. | « Utilise studysen-code-review pour examiner cette PR et citer les lignes concernées. » |
 
-## Format d'un skill
+## Installation depuis GitHub
 
-Un skill est un répertoire contenant un fichier `SKILL.md` avec :
+Les commandes utilisent le [CLI skills](https://github.com/vercel-labs/skills).
+Pour reproduire la version testée en CI, remplacer `npx skills` par
+`npx skills@1.12.2`.
 
-- un en-tête YAML `name` et `description` ;
-- une description du périmètre d'intervention ;
-- des instructions opérationnelles ;
-- les critères de restitution attendus.
-
-Exemple :
-
-```text
-skills/
-└── studysen-example/
-    └── SKILL.md
-```
-
-La description doit expliquer clairement quand utiliser le skill. Les directives
-doivent rester applicables au dépôt réel et ne jamais inventer de comportement
-métier, d'outil ou de résultat de test.
-
-## Utiliser les skills
-
-Sélectionnez le skill correspondant à la tâche :
-
-- avant toute modification : `studysen-contribution` ;
-- pour écrire ou exécuter des tests : `studysen-testing` ;
-- pour relire uniquement un changement existant : `studysen-code-review`.
-
-Ces skills peuvent être utilisés par les agents prenant en charge les dépôts
-Studysen. Le dépôt qui reçoit une contribution reste la source de vérité pour
-ses conventions locales, ses scripts et ses protections de branche.
-
-## Installer dans un projet
-
-Les skills sont des fichiers Markdown : aucune dépendance ni commande
-d'installation n'est requise.
-
-### Avec npx
-
-Depuis la racine du projet cible, installez tous les skills disponibles :
+Pour une installation personnelle disponible dans plusieurs projets, utiliser
+la portée globale.
 
 ```bash
-npx github:appen-isen/studysen-skills
+npx skills add appen-isen/studysen-skills -g
 ```
 
-La structure finale doit ressembler à :
-
-```text
-.github/
-└── skills/
-    ├── studysen-code-review/
-    │   └── SKILL.md
-    ├── studysen-contribution/
-    │   └── SKILL.md
-    └── studysen-testing/
-        └── SKILL.md
-```
-
-Redémarrez ou rechargez ensuite l'assistant IA afin qu'il détecte les nouveaux
-skills. Ajoutez les fichiers à Git :
+Pour installer uniquement le skill de contribution, préciser son nom.
 
 ```bash
-git add .github/skills
-git commit -m "docs: installer les skills Studysen"
-git push
+npx skills add appen-isen/studysen-skills --skill studysen-contribution
 ```
 
-Pour une installation individuelle :
+Pour cibler Codex et Claude Code ensemble, répéter l'option d'agent.
 
 ```bash
-npx github:appen-isen/studysen-skills --global
+npx skills add appen-isen/studysen-skills -a codex -a claude-code
 ```
 
-Cette commande installe les skills dans `$COPILOT_HOME/skills` lorsque
-`COPILOT_HOME` est défini, sinon dans `~/.copilot/skills`.
-Les fichiers personnels ne sont pas transmis aux autres collaborateurs.
+### Version précise
 
-Pour installer seulement un skill :
+Choisir un tag existant dans les [publications](https://github.com/appen-isen/studysen-skills/releases).
+L'exemple suivant sera utilisable **après publication de v0.1.0**.
 
 ```bash
-npx github:appen-isen/studysen-skills studysen-contribution
+npx skills add appen-isen/studysen-skills@v0.1.0
 ```
 
-Les fichiers existants sont conservés par défaut. Utilisez `--force` pour
-remplacer les skills déjà installés :
+### Mises à jour et restauration depuis GitHub
+
+Lister les skills installés, vérifier les mises à jour puis appliquer celles
+souhaitées. Examiner les changements avant de les partager.
 
 ```bash
-npx github:appen-isen/studysen-skills --force
+npx skills list
+npx skills check
+npx skills update
 ```
 
-Après publication du paquet sur npm, l'installation pourra également utiliser :
+Pour partager les versions du projet, versionner le fichier `skills-lock.json`
+généré par le CLI. Depuis la racine d'un projet qui contient ce fichier,
+restaurer les skills avec la commande suivante.
+
+```bash
+npx skills install
+```
+
+## Installation avec le paquet npm
+
+Après publication sur npm, depuis le projet cible, choisir une des commandes
+suivantes pour ouvrir la sélection, afficher le catalogue, installer un seul
+skill ou cibler deux agents avec la version 0.1.0.
 
 ```bash
 npx studysen-skills
+npx studysen-skills --list
+npx studysen-skills --skill studysen-contribution
+npx studysen-skills@0.1.0 -a codex -a claude-code
 ```
 
-Les chemins des skills peuvent varier selon l'agent IA utilisé. Dans Copilot,
-`.github/skills/` partage les skills avec tous les contributeurs du projet.
+Ajouter `-g` après le nom du paquet pour une installation personnelle.
+La commande appelle `skills add` sur les fichiers inclus dans le paquet et
+les copie pour éviter les liens vers le cache temporaire de npx. Pour mettre
+à jour ces copies, relancer la commande avec la version souhaitée. Pour un
+projet partagé qui utilise `skills-lock.json`, privilégier la source GitHub
+décrite plus haut.
 
-## Ajouter ou modifier un skill
+## Agents et répertoires
 
-1. Lire les fichiers voisins pour reprendre le style et le niveau de détail.
-2. Modifier uniquement le skill concerné.
-3. Vérifier que les noms, chemins, commandes et critères décrits sont exacts.
-4. Relire le diff pour supprimer les instructions redondantes ou hors périmètre.
-5. Ouvrir une pull request selon les règles de [CONTRIBUTING.md](CONTRIBUTING.md).
+Le tableau reprend les [destinations du CLI](https://github.com/vercel-labs/skills/blob/main/docs/agents.md)
+1.12.2 par défaut. Le symbole `~` désigne le dossier personnel, soit
+`%USERPROFILE%` sous Windows. Selon le mode choisi, le CLI peut créer des
+liens symboliques ou des copies.
 
-Consultez [CONTRIBUTING.md](CONTRIBUTING.md) pour les conventions de
-contribution et [CODEOWNERS](CODEOWNERS) pour les responsables des révisions.
+| Agent | Identifiant | Projet | Global |
+| --- | --- | --- | --- |
+| <img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@2.13.0/light/codex-color.png" width="22" height="22" alt="" align="absmiddle"> Codex | `codex` | `.agents/skills/` | `~/.agents/skills/` |
+| <img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@2.13.0/light/claudecode-color.png" width="22" height="22" alt="" align="absmiddle"> Claude Code | `claude-code` | `.claude/skills/` | `~/.claude/skills/` |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@2.13.0/dark/githubcopilot.png"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@2.13.0/light/githubcopilot.png" width="22" height="22" alt="" align="absmiddle"></picture> GitHub Copilot | `github-copilot` | `.agents/skills/` | `~/.agents/skills/` |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@2.13.0/dark/cursor.png"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@2.13.0/light/cursor.png" width="22" height="22" alt="" align="absmiddle"></picture> Cursor | `cursor` | `.agents/skills/` | `~/.agents/skills/` |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@2.13.0/dark/opencode.png"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@2.13.0/light/opencode.png" width="22" height="22" alt="" align="absmiddle"></picture> OpenCode | `opencode` | `.agents/skills/` | `~/.agents/skills/` |
+
+Les tests vérifient les fichiers installés en mode copie sous Linux.
+La détection dans chaque application dépend de sa version et de sa configuration.
+Recharger l'agent puis vérifier qu'il propose le skill attendu.
+
+Icônes des agents fournies par [LobeHub Icons](https://github.com/lobehub/lobe-icons).
+
+## Contribuer
+
+Lire [CONTRIBUTING.md](CONTRIBUTING.md), conserver le format
+`skills/<nom>/SKILL.md` et exécuter les tests avant d'ouvrir une pull request.
+Les [responsables](CODEOWNERS) assurent une revue indépendante.
+
+## Publier une version
+
+Le [workflow de publication](.github/workflows/release.yml) valide le tag
+sur `main`, publie sur npm, crée la GitHub Release et vérifie les deux
+installations. Les versions stables utilisent `latest` et les préversions
+utilisent `next`.
+
+Consulter la [configuration npm](CONTRIBUTING.md#configuration-npm) puis
+la [procédure de publication et de reprise](CONTRIBUTING.md#publier-une-version).
+Le [journal des modifications](CHANGELOG.md) décrit les changements prévus.
 
 ## Licence
 
-Ce projet est distribué sous la licence MIT. Consultez [LICENSE](LICENSE).
+[MIT](LICENSE)
