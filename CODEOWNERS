@@ -1,0 +1,5 @@
+# Default owners for all files in this repository.
+* @sony-level
+
+# Skill definitions require a maintainer review.
+/skills/ @sony-level
