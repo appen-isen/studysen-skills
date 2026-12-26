@@ -71,6 +71,10 @@ test('Publication conditionnée à la CI et au contrôle du tag', () => {
   }
   assert.deepEqual(jobs.npm.permissions, { contents: 'read', 'id-token': 'write' })
   assert.equal(jobs.publish.permissions.contents, 'write')
+  const waitForNpm = jobs.verify.steps.find(step => step.name === 'Attendre la disponibilité de la version npm publiée')
+  assert.match(waitForNpm.run, /npm view "\$package_version" version --json/)
+  assert.match(waitForNpm.run, /for attempt in \{1\.\.12\}/)
+  assert.match(waitForNpm.run, /sleep 10/)
 })
 
 test('Contrat API GitHub, préversions et relance', async () => {
