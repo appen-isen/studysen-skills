@@ -3,7 +3,7 @@
 [![Node.js 22.20.0 ou supérieur](https://img.shields.io/badge/Node.js-%E2%89%A522.20.0-286643?logo=nodedotjs&logoColor=white)](https://nodejs.org/fr/download)
 [![npm et npx](https://img.shields.io/badge/npm-npx-CB3837?logo=npm&logoColor=white)](https://docs.npmjs.com/cli/commands/npx/)
 
-[![CI](https://github.com/appen-isen/studysen-skills/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/appen-isen/studysen-skills/actions/workflows/ci.yml)
+[![CI](https://github.com/appen-isen/studysen-skills/actions/workflows/ci.yml/badge.svg?event=pull_request)](https://github.com/appen-isen/studysen-skills/actions/workflows/ci.yml)
 [![Release](https://github.com/appen-isen/studysen-skills/actions/workflows/release.yml/badge.svg)](https://github.com/appen-isen/studysen-skills/actions/workflows/release.yml)
 
 Des skills pour préparer une contribution, tester un changement
@@ -135,9 +135,12 @@ Les [responsables](CODEOWNERS) assurent une revue indépendante.
 
 ## Publier une version
 
-Le [workflow de publication](.github/workflows/release.yml) valide le tag
-sur `main`, publie sur npm, crée la GitHub Release et vérifie les deux
-installations. Les versions stables utilisent `latest` et les préversions
+Après fusion sur `main`, une hausse de version dans `package.json` déclenche
+la création du tag Git si la CI réussit et si le tag est libre. Les changements
+de documentation seuls ne déclenchent aucune publication.
+
+Le [workflow de publication](.github/workflows/release.yml) publie sur npm,
+crée la GitHub Release et vérifie les deux installations. Les versions stables utilisent `latest` et les préversions
 utilisent `next`.
 
 Consulter la [configuration npm](CONTRIBUTING.md#configuration-npm) puis
