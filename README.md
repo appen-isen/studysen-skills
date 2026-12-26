@@ -6,7 +6,7 @@
 [![CI](https://github.com/appen-isen/studysen-skills/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/appen-isen/studysen-skills/actions/workflows/ci.yml)
 [![Release](https://github.com/appen-isen/studysen-skills/actions/workflows/release.yml/badge.svg)](https://github.com/appen-isen/studysen-skills/actions/workflows/release.yml)
 
-Trois skills en français pour préparer une contribution, tester un changement
+Des skills pour préparer une contribution, tester un changement
 et relire une pull request dans les projets Studysen. Chaque skill suit le
 [format Agent Skills](https://agentskills.io/specification) et s'adapte aux
 conventions du dépôt cible.
