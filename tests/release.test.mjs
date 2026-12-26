@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import semver from 'semver'
 import { parse } from 'yaml'
+import { plan } from '../.github/plan.mjs'
 import { publish } from '../.github/release.mjs'
 
 function checkTag(tag, commit, main) {
@@ -30,16 +31,46 @@ test('SemVer strict et ascendance Git', () => {
   assert.throws(() => checkTag('v0.1.0', orphan, 'HEAD'), { status: 1 })
 })
 
-test('Seul le job après validation peut publier', () => {
+test('Filtrage des modifications et création automatique du tag', () => {
+  const change = { event: 'push', ref: 'refs/heads/main', files: ['package.json'],
+    version: '0.2.0', previous: '0.1.0', tagged: false }
+  const decide = overrides => plan({ ...change, ...overrides })
+  assert.equal(decide({}).tag, 'v0.2.0')
+  assert.equal(decide({ version: '0.2.0-rc.1' }).tag, 'v0.2.0-rc.1')
+  assert.equal(decide({ event: 'pull_request' }).tag, '')
+  assert.equal(decide({ tagged: true }).tag, '')
+  assert.equal(decide({ previous: change.version }).tag, '')
+  assert.equal(decide({ event: 'workflow_dispatch', files: [], previous: undefined }).tag, 'v0.2.0')
+  assert.equal(decide({ ref: 'refs/tags/v0.2.0', tagged: true }).tag, 'v0.2.0')
+  assert.throws(() => decide({ version: '0.0.1' }), /Régression/)
+  assert.throws(() => decide({ version: '0.2' }), /invalide/)
+  assert.throws(() => decide({ ref: 'refs/heads/dev' }), /main/)
   const workflow = parse(readFileSync('.github/workflows/release.yml', 'utf8'))
-  assert.deepEqual(workflow.on, { push: { tags: ['v*'] } })
-  assert.equal(workflow.jobs.validate.uses, './.github/workflows/ci.yml')
-  assert.equal(workflow.jobs.npm.needs, 'validate')
-  assert.equal(workflow.jobs.npm.if, "needs.validate.result == 'success'")
-  assert.deepEqual(workflow.jobs.npm.permissions, { contents: 'read', 'id-token': 'write' })
-  assert.equal(workflow.jobs.publish.needs, 'npm')
-  assert.equal(workflow.jobs.publish.if, "needs.npm.result == 'success'")
-  assert.equal(workflow.jobs.publish.permissions.contents, 'write')
+  for (const file of workflow.on.push['paths-ignore']) {
+    assert.deepEqual(decide({ files: [file] }), { full: false, tag: '' })
+  }
+  for (const file of ['skills/demo/SKILL.md', 'bin/cli.mjs', 'tests/npm.test.mjs',
+    '.github/workflows/release.yml', 'package-lock.json', 'LICENSE', 'unexpected.sh']) {
+    assert.deepEqual(decide({ files: ['README.md', file] }), { full: true, tag: '' })
+  }
+})
+
+test('Publication conditionnée à la CI et au contrôle du tag', () => {
+  const workflow = parse(readFileSync('.github/workflows/release.yml', 'utf8'))
+  assert.deepEqual(workflow.on.push.tags, ['v*'])
+  assert.deepEqual(workflow.on.push.branches, ['main'])
+  const jobs = workflow.jobs
+  assert.equal(jobs.validate.uses, './.github/workflows/ci.yml')
+  assert.equal(jobs.tag.needs, 'validate')
+  assert.match(jobs.tag.if, /refs\/heads\/main/)
+  assert.deepEqual(jobs['check-tag'].needs, ['validate', 'tag'])
+  assert.match(jobs['check-tag'].if, /needs.validate.result == 'success'/)
+  for (const [job, prerequisite] of [['npm', 'check-tag'], ['publish', 'npm'], ['verify', 'publish']]) {
+    assert.deepEqual(jobs[job].needs, ['validate', prerequisite])
+    assert.equal(jobs[job].if, `!cancelled() && needs.${prerequisite}.result == 'success'`)
+  }
+  assert.deepEqual(jobs.npm.permissions, { contents: 'read', 'id-token': 'write' })
+  assert.equal(jobs.publish.permissions.contents, 'write')
 })
 
 test('Contrat API GitHub, préversions et relance', async () => {

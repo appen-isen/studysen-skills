@@ -106,7 +106,7 @@ Le paquet public s'appelle `studysen-skills`. Utiliser un compte npm avec
 authentification à deux facteurs, GitHub Actions et un dépôt GitHub public.
 Dans **Settings → Environments** du dépôt, créer l'environnement `npm`.
 Sous **Deployment branches and tags**, choisir **Selected branches and tags**,
-puis autoriser uniquement les **tags** correspondant à `v*`. Un approbateur
+puis autoriser la **branche** `main` et les **tags** `v*`. Un approbateur
 obligatoire entraînera une attente manuelle à chaque publication.
 
 ### Première publication uniquement
@@ -167,7 +167,7 @@ Suivre [SemVer](https://semver.org/lang/fr/). Incrémenter MAJOR en cas de
 rupture, MINOR pour une fonctionnalité ou un skill supplémentaire et PATCH
 pour une correction compatible. Mettre à jour le [journal](CHANGELOG.md)
 dans la PR. Protéger `main` avec revue obligatoire et CI, et réserver la
-création des tags `v*` aux mainteneurs en interdisant leur déplacement et
+création des tags `v*` aux mainteneurs et au workflow de publication en interdisant leur déplacement et
 leur suppression. Ces protections se configurent sur GitHub.
 
 Avant la première version stable, suivre la [configuration npm](#configuration-npm).
@@ -176,7 +176,26 @@ de `v`, sans métadonnées `+build`. Pour les versions suivantes, préparer
 par exemple `npm version patch --no-git-tag-version` dans la PR et inclure
 les modifications de `package.json` et `package-lock.json`.
 
-### Créer le tag
+### Publication automatique
+
+Sur une PR, le contrôle obligatoire reste présent. Les changements limités à
+README.md, CONTRIBUTING.md, CHANGELOG.md, CODEOWNERS et .gitignore conservent
+le contrôle du catalogue, des liens, des workflows et des secrets. Ils évitent
+les tests d’installation. Sur `main`, ces seuls changements ne lancent rien.
+Tout autre fichier déclenche la CI complète, y compris les fichiers inconnus.
+
+Pour publier, augmenter la version de `package.json` dans la PR. Après fusion,
+la CI compare cette version avec celle de `main` avant le push. Si elle a
+augmenté et que le tag est libre, GitHub Actions crée le tag annoté et poursuit
+dans la même exécution. Le jeton GitHub doit pouvoir créer ce tag selon les
+règles du dépôt. Si celles-ci réservent cette opération aux mainteneurs,
+utiliser la procédure manuelle sans désactiver les protections.
+
+Pour amorcer la version 0.1.0 déjà inscrite dans le manifeste, choisir
+**Actions → Release → Run workflow → main** après avoir configuré npm.
+Ce lancement ne crée rien si le tag existe déjà.
+
+### Créer le tag manuellement
 
 Après fusion de la PR et réussite de la CI, le mainteneur vérifie que
 `HEAD` correspond au commit approuvé de `origin/main` et que le tag est libre.
@@ -201,7 +220,7 @@ Le dernier job réinstalle depuis npm et GitHub et compare les fichiers au commi
 
 ### Reprendre après un échec
 
-- **Erreur temporaire** — Relancer le workflow sur le même tag. Si npm a
+- **Erreur temporaire** — Relancer uniquement les jobs en échec depuis l’exécution initiale. Si npm a
   déjà publié cette version, la relance compare les empreintes SHA-512.
   Une archive différente bloque la publication. Le workflow conserve toute
   GitHub Release existante.

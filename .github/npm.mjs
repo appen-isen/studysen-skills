@@ -19,7 +19,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const url = 'https://registry.npmjs.org/studysen-skills/' + pkg.version
   const response = await fetch(url)
   if (!response.ok && response.status !== 404) throw new Error('Registre npm HTTP ' + response.status)
-  const channel = publication(process.env.GITHUB_REF_NAME, archive, response.ok ? await response.json() : null)
+  const channel = publication(process.env.RELEASE_TAG, archive, response.ok ? await response.json() : null)
   if (channel) {
     execFileSync('npm', ['publish', archive.filename, '--access', 'public', '--provenance',
       '--ignore-scripts', '--tag', channel], { stdio: 'inherit' })

@@ -47,7 +47,7 @@ test('Inventaire, format Agent Skills et liens locaux', () => {
   const paths = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '-z'], { encoding: 'utf8' })
   const files = new Map()
   for (const path of paths.split('\0').filter(Boolean)) {
-    assert(/^(README\.md|CONTRIBUTING\.md|CHANGELOG\.md|LICENSE|CODEOWNERS|\.gitignore|\.github\/workflows\/(ci|release)\.yml|\.github\/(release|npm)\.mjs|package(-lock)?\.json|bin\/cli\.mjs|tests\/(catalog|install|release|npm)\.test\.mjs|skills\/[^/]+\/SKILL\.md)$/.test(path), path)
+    assert(/^(README\.md|CONTRIBUTING\.md|CHANGELOG\.md|LICENSE|CODEOWNERS|\.gitignore|\.github\/workflows\/(ci|release)\.yml|\.github\/(release|npm|plan)\.mjs|package(-lock)?\.json|bin\/cli\.mjs|tests\/(catalog|install|release|npm)\.test\.mjs|skills\/[^/]+\/SKILL\.md)$/.test(path), path)
     const stat = lstatSync(path)
     assert(stat.isFile() && (path === 'bin/cli.mjs' || !(stat.mode & 0o111)), path)
     files.set(path, readFileSync(path, 'utf8'))

@@ -2,21 +2,59 @@ name: Release
 on:
   push:
     tags: ['v*']
+    branches: [main]
+    paths-ignore: [README.md, CONTRIBUTING.md, CHANGELOG.md, CODEOWNERS, .gitignore]
+  workflow_dispatch:
 
 permissions:
   contents: read
-
-concurrency:
-  group: release-${{ github.ref }}
-  cancel-in-progress: false
 
 jobs:
   validate:
     uses: ./.github/workflows/ci.yml
 
-  npm:
+  tag:
     needs: validate
-    if: needs.validate.result == 'success'
+    if: needs.validate.outputs.tag != '' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Créer le tag annoté sans écraser un tag existant
+        env:
+          TAG: ${{ needs.validate.outputs.tag }}
+        run: |
+          git fetch origin main
+          test "$(git rev-parse FETCH_HEAD)" = "$(git rev-parse HEAD)"
+          git -c 'user.name=github-actions[bot]' -c 'user.email=41898282+github-actions[bot]@users.noreply.github.com' tag -a "$TAG" -m "Studysen Skills $TAG"
+          git push origin "refs/tags/$TAG"
+
+  check-tag:
+    needs: [validate, tag]
+    if: >-
+      !cancelled() && needs.validate.result == 'success' && needs.validate.outputs.tag != '' &&
+      (needs.tag.result == 'success' || github.ref_type == 'tag')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.12.1'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - env:
+          SKILLS_SOURCE: ${{ github.repository }}@${{ needs.validate.outputs.tag }}
+        run: node --test tests/install.test.mjs
+
+  npm:
+    needs: [validate, check-tag]
+    if: "!cancelled() && needs.check-tag.result == 'success'"
+    concurrency: npm-publication
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -32,11 +70,13 @@ jobs:
           node-version: '26.12.1'
           package-manager-cache: false
       - name: Publier sur npm via OIDC
+        env:
+          RELEASE_TAG: ${{ needs.validate.outputs.tag }}
         run: node .github/npm.mjs
 
   publish:
-    needs: npm
-    if: needs.npm.result == 'success'
+    needs: [validate, npm]
+    if: "!cancelled() && needs.npm.result == 'success'"
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -51,11 +91,13 @@ jobs:
           package-manager-cache: false
       - name: Créer la release ou retrouver la publication existante
         env:
+          RELEASE_TAG: ${{ needs.validate.outputs.tag }}
           GITHUB_TOKEN: ${{ github.token }}
         run: node .github/release.mjs
 
   verify:
-    needs: publish
+    needs: [validate, publish]
+    if: "!cancelled() && needs.publish.result == 'success'"
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
@@ -70,7 +112,7 @@ jobs:
       - name: Installer la version npm publiée dans un projet vide
         working-directory: ${{ runner.temp }}
         env:
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ needs.validate.outputs.tag }}
           DISABLE_TELEMETRY: '1'
         run: |
           mkdir npm-check
@@ -79,5 +121,5 @@ jobs:
           diff -r "$GITHUB_WORKSPACE/skills" .agents/skills
       - name: Vérifier les fichiers publiés
         env:
-          SKILLS_SOURCE: ${{ github.repository }}@${{ github.ref_name }}
+          SKILLS_SOURCE: ${{ github.repository }}@${{ needs.validate.outputs.tag }}
         run: node --test tests/install.test.mjs
