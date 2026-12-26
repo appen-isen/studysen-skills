@@ -109,6 +109,21 @@ jobs:
           node-version: '26.12.1'
           package-manager-cache: false
       - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Attendre la disponibilité de la version npm publiée
+        env:
+          TAG: ${{ needs.validate.outputs.tag }}
+        run: |
+          package_version="studysen-skills@${TAG#v}"
+          for attempt in {1..12}; do
+            if npm view "$package_version" version --json >/dev/null 2>&1; then
+              break
+            fi
+            if [ "$attempt" -eq 12 ]; then
+              echo "La version npm $package_version est indisponible après 12 tentatives" >&2
+              exit 1
+            fi
+            sleep 10
+          done
       - name: Installer la version npm publiée dans un projet vide
         working-directory: ${{ runner.temp }}
         env:
