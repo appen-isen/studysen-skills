@@ -88,9 +88,21 @@ test('Publication conditionnée à la CI et au contrôle du tag', () => {
   assert.deepEqual(jobs.npm.permissions, { contents: 'read', 'id-token': 'write' })
   assert.equal(jobs.publish.permissions.contents, 'write')
   const waitForNpm = jobs.verify.steps.find(step => step.name === 'Attendre la disponibilité de la version npm publiée')
-  assert.match(waitForNpm.run, /npm view "\$package_version" version --json/)
-  assert.match(waitForNpm.run, /for attempt in \{1\.\.12\}/)
-  assert.match(waitForNpm.run, /sleep 10/)
+  const simulate = availableAfter => execFileSync('bash', ['-ec', `
+    TAG=v0.2.0
+    elapsed=0
+    sleep() { elapsed=$((elapsed + $1)); }
+    npm() {
+      [[ "$1" == view && "$2" == studysen-skills@0.2.0 ]] || exit 2
+      (( elapsed >= ${availableAfter} )) || return 1
+      echo "Disponible après $elapsed s"
+    }
+    ${waitForNpm.run}
+  `], { encoding: 'utf8', stdio: 'pipe' })
+  assert.match(simulate(0), /Disponible après 0 s/)
+  assert.match(simulate(129), /Disponible après 135 s/)
+  assert.throws(() => simulate(9999), error =>
+    error.status === 1 && error.stderr.includes('indisponible après 41 tentatives'))
 })
 
 test('Contrat API GitHub, préversions et relance', async () => {
