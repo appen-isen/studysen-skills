@@ -17,6 +17,12 @@ Distinguer ce qui est validé, proposé, à confirmer et hors périmètre.
 
 - Identifier le dépôt courant, les composants réellement présents, les
   versions, les instructions locales, les ADR et les contrats validés.
+- Séparer explicitement les dépôts : `appen-isen/studysen` pour le mobile
+  iOS/Android, `appen-isen/vie-etu-api` pour l'API de vie étudiante (dépôt public),
+  `appen-isen/studysen-skills` pour le kit de skills.
+- Ne pas recopier le contenu privé, les secrets ou les contrats non publics
+  de l'API dans le dépôt mobile ou le kit public. Consulter uniquement les
+  contrats autorisés et coordonner les changements inter-dépôts après accord.
 - Lire `AGENTS.md`, README, les manifestes, migrations et conventions.
   Si l'API Go n'existe pas encore, traiter les chemins et la stack proposés
   dans le cadrage comme indicatifs, non comme une implémentation existante.
