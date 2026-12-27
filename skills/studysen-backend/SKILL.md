@@ -14,6 +14,13 @@ la sécurité, les contrats et les conventions déjà approuvées.
 
 ## 1. Préparation
 
+- Cibler le dépôt distinct `appen-isen/vie-etu-api`, pour l'API de vie
+  étudiante. Vérifier la branche par défaut, le module et les conventions
+  réelles. Au dernier examen, la branche par défaut était `master` et un
+  `go.mod` était présent ; ne pas supposer que `main` ou `dev` existe.
+  Le dépôt `appen-isen/studysen` est le client mobile iOS/Android distinct ;
+  ne pas l'éditer ou y recopier des éléments internes de l'API sans autorisation.
+  Le kit public `studysen-skills` ne doit contenir aucun contrat privé.
 - Lire les instructions du dépôt, l'issue, les contrats, les ADR,
   `go.mod` s'il existe, les configurations CI et les packages voisins.
 - Examiner une fonctionnalité comparable et ses tests. Reprendre leurs
