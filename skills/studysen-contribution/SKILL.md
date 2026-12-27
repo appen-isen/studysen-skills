@@ -20,8 +20,14 @@ une proposition de changement avec l'autorisation de publier.
   l'issue de référence et les instructions plus locales applicables, si présents.
 - Examiner les manifestes, configurations de qualité, workflows CI, tests et
   implémentations similaires déjà présentes. Lire les contrats et ADR concernés.
-- Distinguer l'API Go, le mobile, les éventuels services historiques et
-  l'infrastructure. Ne pas modifier un autre dépôt ou composant sans autorisation.
+- Séparer explicitement les dépôts : `appen-isen/studysen` pour le mobile
+  iOS/Android, `appen-isen/vie-etu-api` pour l'API de vie étudiante (dépôt public),
+  `appen-isen/studysen-skills` pour le kit de skills.
+- Ne pas recopier le contenu privé, les secrets ou les contrats non publics
+  de l'API dans le dépôt mobile ou le kit public. Consulter uniquement les
+  contrats autorisés et coordonner les changements inter-dépôts après accord.
+- Distinguer aussi les services historiques et l'infrastructure. Ne pas
+  modifier un autre dépôt ou composant sans autorisation.
 - Ne pas considérer les choix proposés dans les documents de cadrage comme
   des choix déjà validés. Si une convention existe, l'appliquer ; si elle est
   absente ou contradictoire, signaler le point et proposer une décision minimale.
