@@ -133,7 +133,7 @@ jobs:
     needs: [validate, publish]
     if: "!cancelled() && needs.publish.result == 'success'"
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -148,15 +148,17 @@ jobs:
           TAG: ${{ needs.validate.outputs.tag }}
         run: |
           package_version="studysen-skills@${TAG#v}"
-          for attempt in {1..12}; do
-            if npm view "$package_version" version --json >/dev/null 2>&1; then
+          max_attempts=41
+          for ((attempt=1; attempt<=max_attempts; attempt++)); do
+            if npm view "$package_version" version --prefer-online --fetch-retries=0 --fetch-timeout=5000; then
               break
             fi
-            if [ "$attempt" -eq 12 ]; then
-              echo "La version npm $package_version est indisponible après 12 tentatives" >&2
+            if [ "$attempt" -eq "$max_attempts" ]; then
+              echo "La version npm $package_version est indisponible après $max_attempts tentatives" >&2
               exit 1
             fi
-            sleep 10
+            echo "Tentative $attempt/$max_attempts échouée, nouvel essai dans 15 s"
+            sleep 15
           done
       - name: Installer la version npm publiée dans un projet vide
         working-directory: ${{ runner.temp }}
