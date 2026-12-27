@@ -14,6 +14,9 @@ Ne pas créer une application web parallèle ni refondre les écrans hors périm
 
 ## 1. Identifier le contexte réel
 
+- Cibler `appen-isen/studysen`, dépôt mobile distinct de
+  `appen-isen/vie-etu-api` (API de vie étudiante, dépôt public). Ne pas créer de composants frontend
+  dans l'API ni en copier les données, sources ou contrats non publics.
 - Confirmer le dépôt, la branche, l'issue et les fichiers à modifier.
 - Lire `AGENTS.md`, README, CONTRIBUTING, les manifestes, le lockfile, la
   configuration Expo/EAS, le lint, les tests et les workflows.
@@ -31,8 +34,11 @@ Ne pas créer une application web parallèle ni refondre les écrans hors périm
 
 ## 2. UI et expérience utilisateur
 
-- Réutiliser les primitives `components/ui/`, les tokens de thème, le jeu
-  d'icônes et les patterns réels, si ces conventions sont toujours présentes.
+- Appliquer le skill `studysen-design-system` pour tout changement visuel.
+  Réutiliser les primitives `components/ui/`, les tokens de thème, le jeu
+  d'icônes et les patterns réels. Vérifier les sources existantes :
+  `constants/tokens.ts`, `global.css`, `providers/ThemeProvider.tsx` et
+  `docs/design-system/`. Ne pas créer une deuxième source de vérité.
 - Respecter les thèmes clair et sombre, les contrastes, la lisibilité,
   les zones sûres, le clavier et les tailles d'écran.
 - Utiliser des composants accessibles avec nom, rôle, état et interaction
